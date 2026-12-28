@@ -22,13 +22,20 @@ npx tsx scripts/seed.ts          # optional — also seeds itself on first page 
 npm run dev                      # http://localhost:3000
 ```
 
+## Put it online
+
+Set two environment variables on the host, then deploy with `npm run build` and `npm start`:
+
+- `DATABASE_URL`: the address of a PostgreSQL database. The tables are created when the app starts.
+- `ADMIN_PASSWORD`: your own admin password. Never use the one below.
+
 ## Demo credentials
 
 Defined once in [`src/lib/demo-credentials.ts`](src/lib/demo-credentials.ts) (they are preview
 credentials by design — never reuse this pattern for real accounts):
 
 - **Student:** `avery@studyforge.app` / `studyforge` — plus 12 more demo students
-- **Admin:** `admin@studyforge.app` / `StudyForge-Admin-2026` (override via `ADMIN_EMAIL`/`ADMIN_PASSWORD`)
+- **Admin (local only):** `admin@studyforge.app` / `StudyForge-Admin-2026`. A live site has no admin until you set `ADMIN_PASSWORD`
 - **Trials:** 30 days on registration, 3 days for a no-sign-up guest trial; admins exempt
 
 ## Quality gates

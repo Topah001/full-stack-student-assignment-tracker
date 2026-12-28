@@ -25,14 +25,14 @@ npm run dev                   # or: npm run build && npm run start
 Demo credentials (see `src/lib/demo-credentials.ts` — the single source of truth for them):
 
 - Student: `avery@studyforge.app` / `studyforge` (+ 12 more demo students)
-- Admin: `admin@studyforge.app` / `StudyForge-Admin-2026` (override with `ADMIN_EMAIL` / `ADMIN_PASSWORD`)
+- Admin: `admin@studyforge.app` / `StudyForge-Admin-2026` (local only; a live site needs its own `ADMIN_PASSWORD`)
 
 ## Environment variables
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `DATABASE_URL` | required | PostgreSQL connection string |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | demo defaults | First admin account created at boot |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | demo defaults (local only) | First admin account. Not created on a live site until `ADMIN_PASSWORD` is set |
 | `FRAME_ANCESTORS` | `'self' https:` | Who may frame the app (`'self'` on a standalone deploy) |
 | `TRUSTED_PROXY_HOPS` | `1` | How many `X-Forwarded-For` entries are trusted proxies |
 | `RATE_LIMIT_API_PER_MIN` | `240` | Per-IP API requests per minute for browsers |
