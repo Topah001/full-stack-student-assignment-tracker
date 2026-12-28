@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { courses, quizAttempts, quizzes } from "@/db/schema";
 import { getSessionUser } from "@/lib/auth";
+import { isUuid } from "@/lib/validation";
 import { QuizRunner, type RunnerQuestion } from "@/components/quiz-runner";
 import type { CourseRef } from "@/lib/types";
 
@@ -12,6 +13,7 @@ export default async function QuizPage({ params }: { params: Promise<{ id: strin
   const user = await getSessionUser();
   if (!user) return null;
   const { id } = await params;
+  if (!isUuid(id)) notFound();
 
   const [row] = await db
     .select({ quiz: quizzes, courseName: courses.name, courseCode: courses.code, courseColor: courses.color })

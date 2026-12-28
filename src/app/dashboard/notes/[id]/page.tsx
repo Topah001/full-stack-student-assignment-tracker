@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { courses, notes, quizzes } from "@/db/schema";
 import { getSessionUser } from "@/lib/auth";
+import { isUuid } from "@/lib/validation";
 import { NoteDetail } from "@/components/note-detail";
 import type { CourseRow, NoteRow } from "@/lib/types";
 
@@ -12,6 +13,7 @@ export default async function NoteDetailPage({ params }: { params: Promise<{ id:
   const user = await getSessionUser();
   if (!user) return null;
   const { id } = await params;
+  if (!isUuid(id)) notFound();
 
   const [note] = await db
     .select({ note: notes, courseName: courses.name, courseCode: courses.code, courseColor: courses.color })

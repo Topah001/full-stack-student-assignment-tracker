@@ -9,7 +9,8 @@ export const dynamic = "force-dynamic";
 export default async function LoginPage() {
   await ensureSeeded();
   const user = await getSessionUser();
-  if (user) redirect("/dashboard");
+  // Guests may continue: they can switch to an account they already have.
+  if (user && user.trialKind !== "guest") redirect("/dashboard");
 
   return (
     <div className="flex min-h-screen items-center justify-center px-5 py-12">

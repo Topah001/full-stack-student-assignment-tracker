@@ -22,11 +22,11 @@ export function dueLabel(value: string | Date | null | undefined): {
 } {
   if (!value) return { text: "No deadline", tone: "none" };
   const date = typeof value === "string" ? new Date(value) : value;
-  const diffDays = Math.ceil((date.getTime() - Date.now()) / 86400000);
+  const diff = date.getTime() - Date.now();
+  const diffDays = Math.ceil(diff / 86400000);
   const nice = date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  if (diffDays < 0) return { text: `Overdue · ${nice}`, tone: "overdue" };
-  if (diffDays === 0) return { text: `Due today`, tone: "today" };
-  if (diffDays === 1) return { text: `Due tomorrow`, tone: "soon" };
+  if (diff < 0) return { text: `Overdue · ${nice}`, tone: "overdue" };
+  if (diffDays <= 1) return { text: `Due within 24h`, tone: "today" };
   if (diffDays <= 3) return { text: `${nice} · ${diffDays}d`, tone: "soon" };
   return { text: nice, tone: "later" };
 }
