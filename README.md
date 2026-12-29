@@ -27,7 +27,7 @@ npm run dev                      # http://localhost:3000
 Set two environment variables on the host, then deploy with `npm run build` and `npm start`:
 
 - `DATABASE_URL`: the address of a PostgreSQL database. The tables are created when the app starts.
-- `ADMIN_PASSWORD`: your own admin password. Never use the one below.
+- `ADMIN_PASSWORD`: your own admin password. Never use the one below. It is only read when the admin account is first created; after that, change it in the admin area under **Your password**.
 - `DEMO_MODE` (optional): leave it unset or `false` on a live site. Demo mode creates the public demo accounts. It is on by default only outside production.
 
 If the host checks a page to see that the app is up, point it at `/login`. There is no `/health` page, and

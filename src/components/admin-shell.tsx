@@ -13,6 +13,7 @@ const NAV = [
   { href: "/admin/security", label: "Security monitor", icon: "🛡", hint: "Blocked attacks, bans & lockouts" },
   { href: "/admin/broadcast", label: "Announcements", icon: "📣", hint: "Message every student at once" },
   { href: "/admin/audit", label: "Audit log", icon: "🧾", hint: "Every admin action, recorded" },
+  { href: "/admin/password", label: "Your password", icon: "🔑", hint: "Change your own sign-in password" },
 ];
 
 export function AdminShell({ admin, children }: { admin: { name: string; email: string }; children: ReactNode }) {

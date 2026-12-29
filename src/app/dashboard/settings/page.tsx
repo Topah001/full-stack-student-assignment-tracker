@@ -1,4 +1,5 @@
 import { getSessionUser } from "@/lib/auth";
+import { PasswordForm } from "@/components/password-form";
 import { SettingsForm } from "@/components/settings-form";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +18,7 @@ export default async function SettingsPage() {
       <SettingsForm
         user={{ name: user.name, email: user.email, institution: user.institution, program: user.program }}
       />
+      <PasswordForm email={user.email} guest={user.trialKind === "guest"} />
     </div>
   );
 }
