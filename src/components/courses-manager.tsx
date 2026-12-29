@@ -173,7 +173,12 @@ export function CoursesManager({ initialCourses }: { initialCourses: CourseRow[]
                   <button onClick={() => openEdit(course)} className="btn-ghost btn-sm">
                     Edit
                   </button>
-                  <ConfirmButton onConfirm={() => remove(course)} className="btn-ghost btn-sm text-rose-600 hover:bg-rose-50" prompt="Confirm?" />
+                  <ConfirmButton
+                    onConfirm={() => remove(course)}
+                    className="btn-ghost btn-sm text-rose-600 hover:bg-rose-50"
+                    prompt="Unlinks its work?"
+                    windowMs={6000}
+                  />
                 </div>
               </article>
             );

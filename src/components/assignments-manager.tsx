@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/client";
 import {
   colorOf,
@@ -10,10 +10,12 @@ import {
   toDatetimeLocal,
   TYPE_ICONS,
 } from "@/lib/format";
+import { isOverdue } from "@/lib/overdue";
 import type { AssignmentRow, CourseRow } from "@/lib/types";
 import { ConfirmButton, EmptyState, Modal, ProgressBar, useToast } from "@/components/ui";
 
 const STATUSES = ["todo", "in_progress", "submitted", "graded"] as const;
+const FILTERS = ["all", ...STATUSES, "overdue"] as const;
 const TYPES = ["homework", "problem-set", "essay", "project", "lab", "reading", "quiz", "report"] as const;
 const PRIORITIES = ["low", "medium", "high"] as const;
 
@@ -67,19 +69,34 @@ export function AssignmentsManager({
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<AssignmentRow | null>(null);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
+  // Snapshot of the form as it was opened, so closing can ask before discarding typed changes.
+  const [formBaseline, setFormBaseline] = useState(() => JSON.stringify(EMPTY_FORM));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
+  const formDirty = JSON.stringify(form) !== formBaseline;
+  const closeModal = useCallback(() => {
+    if (formDirty && !window.confirm("Discard your unsaved changes?")) return;
+    setModalOpen(false);
+  }, [formDirty]);
+
   const counts = useMemo(() => {
     const map: Record<string, number> = { all: items.length };
     for (const status of STATUSES) map[status] = items.filter((a) => a.status === status).length;
+    map.overdue = items.filter((a) => isOverdue(a.dueAt, a.status)).length;
     return map;
   }, [items]);
 
   const filtered = useMemo(() => {
     return items
-      .filter((a) => (statusFilter === "all" ? true : a.status === statusFilter))
+      .filter((a) =>
+        statusFilter === "all"
+          ? true
+          : statusFilter === "overdue"
+            ? isOverdue(a.dueAt, a.status)
+            : a.status === statusFilter,
+      )
       .filter((a) => (courseFilter === "all" ? true : a.courseId === courseFilter))
       .filter((a) =>
         query.trim()
@@ -97,16 +114,21 @@ export function AssignmentsManager({
       });
   }, [items, statusFilter, courseFilter, query]);
 
-  const openCreate = () => {
-    setEditing(null);
-    setForm(EMPTY_FORM);
+  const openForm = (next: FormState) => {
+    setForm(next);
+    setFormBaseline(JSON.stringify(next));
     setError(null);
     setModalOpen(true);
   };
 
+  const openCreate = () => {
+    setEditing(null);
+    openForm(EMPTY_FORM);
+  };
+
   const openEdit = (assignment: AssignmentRow) => {
     setEditing(assignment);
-    setForm({
+    openForm({
       title: assignment.title,
       courseId: assignment.courseId ?? "",
       type: assignment.type,
@@ -118,8 +140,6 @@ export function AssignmentsManager({
       grade: assignment.grade === null ? "" : String(assignment.grade),
       description: assignment.description,
     });
-    setError(null);
-    setModalOpen(true);
   };
 
   const submit = async (event: React.FormEvent) => {
@@ -168,8 +188,8 @@ export function AssignmentsManager({
     const previous = items;
     if (editing) setItems((list) => list.map((row) => (row.id === editing.id ? optimistic : row)));
     else setItems((list) => [optimistic, ...list]);
-    setModalOpen(false);
 
+    // The form stays open until the server accepts the change, so a rejected save keeps what was typed.
     try {
       if (editing) {
         const data = await api<{ assignment: AssignmentRow }>(`/api/assignments/${editing.id}`, {
@@ -183,9 +203,10 @@ export function AssignmentsManager({
         setItems((list) => list.map((row) => (row.id === tempId ? { ...data.assignment, course: optimistic.course } : row)));
         toast.push("Assignment added to your tracker");
       }
+      setModalOpen(false);
     } catch (err) {
       setItems(previous);
-      toast.push(err instanceof Error ? err.message : "Save failed", "error");
+      setError(err instanceof Error ? err.message : "Save failed. Your changes are still here, so try again.");
     } finally {
       setSaving(false);
     }
@@ -234,12 +255,13 @@ export function AssignmentsManager({
         progressBaseline.current.delete(assignment.id);
         setBusyId(assignment.id);
         try {
-          await api(`/api/assignments/${assignment.id}`, {
+          const data = await api<{ assignment: AssignmentRow }>(`/api/assignments/${assignment.id}`, {
             method: "PATCH",
             json: { progress, status: progress > 0 && baseline.status === "todo" ? "in_progress" : undefined },
           });
-          if (progress > 0 && baseline.status === "todo") {
-            setItems((list) => list.map((row) => (row.id === assignment.id ? { ...row, status: "in_progress" } : row)));
+          // Show what the server stored (it can change progress or status), unless a newer drag is pending.
+          if (!progressTimers.current.has(assignment.id)) {
+            setItems((list) => list.map((row) => (row.id === assignment.id ? { ...row, ...data.assignment } : row)));
           }
         } catch (err) {
           setItems((list) => list.map((row) => (row.id === assignment.id ? { ...row, progress: baseline.progress } : row)));
@@ -268,7 +290,7 @@ export function AssignmentsManager({
       <div className="card flex flex-wrap items-center gap-3 p-4">
         <div className="flex flex-1 flex-wrap items-center gap-2">
           <div className="flex rounded-xl bg-slate-100 p-1">
-            {["all", ...STATUSES].map((status) => (
+            {FILTERS.map((status) => (
               <button
                 key={status}
                 onClick={() => setStatusFilter(status)}
@@ -276,7 +298,7 @@ export function AssignmentsManager({
                   statusFilter === status ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"
                 }`}
               >
-                {status === "all" ? "All" : STATUS_META[status].label}
+                {status === "all" ? "All" : status === "overdue" ? "Overdue" : STATUS_META[status].label}
                 <span className="ml-1.5 text-[10px] text-slate-400">{counts[status] ?? 0}</span>
               </button>
             ))}
@@ -383,7 +405,7 @@ export function AssignmentsManager({
                       <span className="w-9 text-right text-xs font-semibold text-slate-600">{assignment.progress}%</span>
                     </div>
 
-                    {assignment.status !== "graded" ? (
+                    {assignment.status === "todo" || assignment.status === "in_progress" ? (
                       <input
                         type="range"
                         min={0}
@@ -410,7 +432,7 @@ export function AssignmentsManager({
                     <button onClick={() => openEdit(assignment)} className="btn-secondary btn-sm flex-1">
                       Edit
                     </button>
-                    <ConfirmButton onConfirm={() => remove(assignment)} label="Delete" prompt="Confirm?" className="btn-danger btn-sm flex-1" />
+                    <ConfirmButton onConfirm={() => remove(assignment)} label="Delete" prompt="Confirm?" className="btn-danger btn-sm flex-1" windowMs={6000} />
                   </div>
                 </div>
               </article>
@@ -421,7 +443,7 @@ export function AssignmentsManager({
 
       <Modal
         open={modalOpen}
-        onClose={() => setModalOpen(false)}
+        onClose={closeModal}
         title={editing ? "Edit assignment" : "New assignment"}
         description={editing ? "Update details, progress or the grade." : "Everything you add here feeds your dashboard and notifications."}
         wide
@@ -568,10 +590,14 @@ export function AssignmentsManager({
             />
           </div>
 
-          {error ? <p className="text-sm font-medium text-rose-600">{error}</p> : null}
+          {error ? (
+            <p role="alert" className="text-sm font-medium text-rose-600">
+              {error}
+            </p>
+          ) : null}
 
           <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
-            <button type="button" onClick={() => setModalOpen(false)} className="btn-secondary">
+            <button type="button" onClick={closeModal} className="btn-secondary">
               Cancel
             </button>
             <button type="submit" className="btn-primary" disabled={saving}>

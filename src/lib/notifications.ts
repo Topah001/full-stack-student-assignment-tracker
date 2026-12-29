@@ -41,11 +41,17 @@ export async function syncDeadlineNotifications(userId: string): Promise<void> {
   const now = Date.now();
   const pending: NotificationInput[] = [];
 
-  for (const row of rows) {
-    if (!row.dueAt) continue;
-    const due = new Date(row.dueAt).getTime();
+  // Most urgent first (earliest deadline), so the cap below drops the least urgent alerts.
+  const dated = rows
+    .filter((row) => row.dueAt)
+    .sort((a, b) => new Date(a.dueAt!).getTime() - new Date(b.dueAt!).getTime());
+
+  for (const row of dated) {
+    const due = new Date(row.dueAt!).getTime();
     const days = Math.ceil((due - now) / DAY);
     const hours = Math.round((due - now) / (60 * 60 * 1000));
+    // One alert per assignment per due date, not one per hour, so logins do not pile up copies.
+    const dueKey = `${row.id}:${due}`;
 
     if (due < now) {
       pending.push({
@@ -54,7 +60,7 @@ export async function syncDeadlineNotifications(userId: string): Promise<void> {
         title: `Overdue: ${row.title}`,
         body: hours > -48 ? `This was due ${Math.abs(hours)}h ago. Submit it or push the deadline.` : `Overdue by ${Math.abs(days)} day(s).`,
         href: "/dashboard/assignments",
-        dedupeKey: `overdue:${row.id}:${new Date(row.dueAt).toISOString().slice(0, 13)}`,
+        dedupeKey: `overdue:${dueKey}`,
       });
     } else if (days <= 0) {
       pending.push({
@@ -63,7 +69,7 @@ export async function syncDeadlineNotifications(userId: string): Promise<void> {
         title: `Due today: ${row.title}`,
         body: `${Math.max(1, hours)}h left and progress is at ${row.progress}%.`,
         href: "/dashboard/assignments",
-        dedupeKey: `today:${row.id}:${new Date(row.dueAt).toISOString().slice(0, 13)}`,
+        dedupeKey: `today:${dueKey}`,
       });
     } else if (days <= 3 && row.progress < 100) {
       pending.push({

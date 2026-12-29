@@ -12,11 +12,26 @@ const globalForDb = globalThis as typeof globalThis & {
   __arenaNextJsPostgresqlPool?: Pool;
 };
 
-export const pool =
-  globalForDb.__arenaNextJsPostgresqlPool ??
-  new Pool({
+function createPool(): Pool {
+  const created = new Pool({
     connectionString: databaseUrl,
+    // Small pool: the host has 512 MB of memory and half a vCPU.
+    max: Number(process.env.DB_POOL_MAX ?? 5),
+    // Neon closes idle connections, so drop ours before it does.
+    idleTimeoutMillis: 10_000,
+    // A stalled connection fails fast instead of hanging every request.
+    connectionTimeoutMillis: 8_000,
+    // Counted here, not sent to the server: Neon's pooled address refuses statement_timeout at connect.
+    query_timeout: 15_000,
   });
+  // Without a listener, an idle client dropped by the server is thrown and can crash the process.
+  created.on("error", (error) => {
+    console.error("[db] idle client error", error.message);
+  });
+  return created;
+}
+
+export const pool = globalForDb.__arenaNextJsPostgresqlPool ?? createPool();
 
 if (process.env.NODE_ENV !== "production") {
   globalForDb.__arenaNextJsPostgresqlPool = pool;

@@ -42,14 +42,14 @@ export async function POST() {
 }
 
 /**
- * Restart the free trial for an expired (demo) account.
- * Registered for this preview: real billing isn't wired up, so this lets you see the expired and
- * active states again instead of being stuck behind the paywall.
+ * Give an expired registered account another free period. There is no way to pay yet, so refusing
+ * would lock students out of their own work. Guests register instead, which keeps their workspace.
  */
 export async function PATCH() {
   return withUser(
     async (user) => {
       const trial = trialStatus(user);
+      if (trial.kind === "guest") return fail("Register for free to keep your workspace.", 403);
       if (!trial.expired) return fail("Your trial is still running.");
       const endsAt = new Date(Date.now() + REGISTERED_TRIAL_DAYS * 86_400_000);
       await db

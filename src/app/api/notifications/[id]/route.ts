@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { notifications } from "@/db/schema";
+import { readOptionalJsonObject } from "@/lib/request-body";
 import { fail, json, parseId, withUser } from "@/lib/api";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -9,7 +10,7 @@ export async function PATCH(request: Request, ctx: Ctx) {
   return withUser(async (user) => {
     const id = parseId((await ctx.params).id);
     if (!id) return fail("Invalid notification id.");
-    const body = (await request.json().catch(() => ({}))) as { read?: boolean };
+    const body = (await readOptionalJsonObject(request)) as { read?: boolean };
     const [row] = await db
       .update(notifications)
       .set({ read: body.read ?? true })

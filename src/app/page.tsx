@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ensureSeeded } from "@/db/seed";
 import { getSessionUser } from "@/lib/auth";
+import { isDemoMode } from "@/lib/demo-mode";
 import { DEMO_ADMIN_EMAIL, DEMO_PASSWORD, DEMO_STUDENT_COUNT, DEMO_STUDENT_EMAIL } from "@/lib/demo-credentials";
 import { GUEST_TRIAL_DAYS, REGISTERED_TRIAL_DAYS } from "@/lib/trial";
 import { StartGuestTrial } from "@/components/trial-actions";
@@ -43,6 +44,7 @@ const ASSIGNMENTS = [
 
 export default async function LandingPage() {
   await ensureSeeded();
+  const demo = isDemoMode();
   const user = await getSessionUser();
   if (user) redirect("/dashboard");
 
@@ -234,15 +236,17 @@ export default async function LandingPage() {
         </Link>
         <p>Make space for the learning.</p>
         <div className="landing-footer-links">
-          <Link href="/login?demo=1">Explore the demo</Link>
+          {demo ? <Link href="/login?demo=1">Explore the demo</Link> : null}
           <Link href="/login">Sign in</Link>
           <Link href="/register">Get started</Link>
         </div>
-        <details className="landing-demo-details">
-          <summary>Demo account access</summary>
-          <p>Student: <strong>{DEMO_STUDENT_EMAIL}</strong> · Password: <strong>{DEMO_PASSWORD}</strong></p>
-          <p>{DEMO_STUDENT_COUNT - 1} additional demo students · Admin: <strong>{DEMO_ADMIN_EMAIL}</strong></p>
-        </details>
+        {demo ? (
+          <details className="landing-demo-details">
+            <summary>Demo account access</summary>
+            <p>Student: <strong>{DEMO_STUDENT_EMAIL}</strong> · Password: <strong>{DEMO_PASSWORD}</strong></p>
+            <p>{DEMO_STUDENT_COUNT - 1} additional demo students · Admin: <strong>{DEMO_ADMIN_EMAIL}</strong></p>
+          </details>
+        ) : null}
         <span className="landing-copyright">© {new Date().getFullYear()} StudyForge</span>
       </footer>
     </main>

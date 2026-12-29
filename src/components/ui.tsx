@@ -5,7 +5,9 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -35,10 +37,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="pointer-events-none fixed bottom-5 right-5 z-[100] flex w-[min(360px,calc(100vw-2.5rem))] flex-col gap-2">
+      {/* The region is always mounted so screen readers announce messages added later. */}
+      <div
+        role="status"
+        aria-live="polite"
+        className="pointer-events-none fixed bottom-5 right-5 z-[100] flex w-[min(360px,calc(100vw-2.5rem))] flex-col gap-2"
+      >
         {toasts.map((toast) => (
           <div
             key={toast.id}
+            role={toast.tone === "error" ? "alert" : undefined}
             className={`animate-pop pointer-events-auto flex items-start gap-3 rounded-xl border px-4 py-3 text-sm shadow-lg backdrop-blur ${
               toast.tone === "error"
                 ? "border-rose-200 bg-rose-50/95 text-rose-800"
@@ -82,18 +90,59 @@ export function Modal({
   children: ReactNode;
   wide?: boolean;
 }) {
+  const titleId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
+  // Keep the latest close handler in a ref so the effect below does not re-run (and move focus)
+  // every time a parent re-renders with a new handler.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+
   useEffect(() => {
     if (!open) return;
+    const returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const panel = panelRef.current;
+    const focusable = () =>
+      panel
+        ? Array.from(
+            panel.querySelectorAll<HTMLElement>(
+              "button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]",
+            ),
+          )
+        : [];
+
+    // Start in the first form field when there is one, otherwise on the first control.
+    const firstField = panel?.querySelector<HTMLElement>("input:not([disabled]), select:not([disabled]), textarea:not([disabled])");
+    (firstField ?? focusable()[0] ?? panel)?.focus();
+
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") {
+        onCloseRef.current();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      // Keep Tab and Shift+Tab inside the dialog.
+      const items = focusable();
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === panel)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     document.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
+      returnFocus?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
@@ -101,18 +150,23 @@ export function Modal({
     <div className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-slate-950/45 p-0 backdrop-blur-sm sm:items-start sm:p-6">
       <div
         className="absolute inset-0"
-        onClick={onClose}
+        onClick={() => onCloseRef.current()}
         role="presentation"
       />
       <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
         className={`animate-pop relative z-10 w-full ${wide ? "sm:max-w-3xl" : "sm:max-w-xl"} rounded-t-3xl bg-white shadow-2xl sm:my-8 sm:rounded-2xl`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-5">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
+            <h2 id={titleId} className="text-lg font-semibold text-slate-900">{title}</h2>
             {description ? <p className="mt-1 text-sm text-slate-500">{description}</p> : null}
           </div>
-          <button onClick={onClose} className="btn-ghost btn-sm -mr-2 -mt-1" aria-label="Close">
+          <button onClick={() => onCloseRef.current()} className="btn-ghost btn-sm -mr-2 -mt-1" aria-label="Close">
             ✕
           </button>
         </div>
@@ -245,18 +299,21 @@ export function ConfirmButton({
   label = "Delete",
   className = "btn-danger btn-sm",
   prompt = "Delete?",
+  windowMs = 3200,
 }: {
   onConfirm: () => void;
   label?: string;
   className?: string;
   prompt?: string;
+  /** How long the button stays armed before it resets. Use longer for deletes with side effects. */
+  windowMs?: number;
 }) {
   const [armed, setArmed] = useState(false);
   useEffect(() => {
     if (!armed) return;
-    const timer = setTimeout(() => setArmed(false), 3200);
+    const timer = setTimeout(() => setArmed(false), windowMs);
     return () => clearTimeout(timer);
-  }, [armed]);
+  }, [armed, windowMs]);
 
   return (
     <button

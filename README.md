@@ -28,6 +28,7 @@ Set two environment variables on the host, then deploy with `npm run build` and 
 
 - `DATABASE_URL`: the address of a PostgreSQL database. The tables are created when the app starts.
 - `ADMIN_PASSWORD`: your own admin password. Never use the one below.
+- `DEMO_MODE` (optional): leave it unset or `false` on a live site. Demo mode creates the public demo accounts. It is on by default only outside production.
 
 If the host checks a page to see that the app is up, point it at `/login`. There is no `/health` page, and
 `/api/health` queries the database each time, which can use up a free database plan.
@@ -39,10 +40,12 @@ credentials by design — never reuse this pattern for real accounts):
 
 - **Student:** `avery@studyforge.app` / `studyforge` — plus 12 more demo students
 - **Admin (local only):** `admin@studyforge.app` / `StudyForge-Admin-2026`. A live site has no admin until you set `ADMIN_PASSWORD`
-- **Trials:** 30 days on registration, 3 days for a no-sign-up guest trial; admins exempt
+- **Trials:** 30 days on registration, 3 days for a no-sign-up guest trial; admins exempt. There is no paid plan yet, so an expired account can renew its free days
+- **Inbox:** the inbox holds generated sample mail. StudyForge does not read a real university inbox yet
 
 ## Quality gates
 
 ```bash
 npx next typegen && npm exec tsc -- --noEmit && npm run build
+npm test   # node:test through tsx
 ```

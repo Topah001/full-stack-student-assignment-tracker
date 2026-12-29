@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { courses } from "@/db/schema";
 import { getSessionUser, type SafeUser } from "@/lib/auth";
 import { isUuid, ValidationError } from "@/lib/validation";
+import { parseJsonObject, readLimitedText } from "@/lib/request-body";
 import { trialStatus, type TrialInfo } from "@/lib/trial";
 
 export function json(data: unknown, status = 200): Response {
@@ -53,18 +54,12 @@ export async function withUser(
   }
 }
 
-/** Parses a JSON object body; rejects arrays, primitives and invalid JSON. */
+/**
+ * Parses a JSON object body; rejects arrays, primitives, invalid JSON and bodies over the size cap.
+ * The cap is enforced while reading, so a chunked request without Content-Length is limited too.
+ */
 export async function readBody(request: Request): Promise<Record<string, unknown>> {
-  let parsed: unknown;
-  try {
-    parsed = await request.json();
-  } catch {
-    throw new ValidationError("Invalid JSON body.");
-  }
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new ValidationError("Request body must be a JSON object.");
-  }
-  return parsed as Record<string, unknown>;
+  return parseJsonObject(await readLimitedText(request));
 }
 
 export function parseId(value: string | undefined): string | null {

@@ -1,6 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { quizAttempts, quizzes } from "@/db/schema";
+import { readOptionalJsonObject } from "@/lib/request-body";
 import { fail, json, parseId, withUser } from "@/lib/api";
 import { gradeAnswer } from "@/lib/study-engine";
 import { pushNotifications } from "@/lib/notifications";
@@ -11,7 +12,7 @@ export async function POST(request: Request, ctx: Ctx) {
   return withUser(async (user) => {
     const id = parseId((await ctx.params).id);
     if (!id) return fail("Invalid quiz id.");
-    const body = (await request.json().catch(() => ({}))) as { answers?: Record<string, string> };
+    const body = (await readOptionalJsonObject(request)) as { answers?: Record<string, string> };
     const raw = body.answers && typeof body.answers === "object" && !Array.isArray(body.answers) ? body.answers : {};
     const answers: Record<string, string> = {};
     for (const [key, value] of Object.entries(raw).slice(0, 50)) {

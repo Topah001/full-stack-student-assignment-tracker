@@ -47,7 +47,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         if (result.role === "admin") destination = "/admin";
         const analysed = result.inbox?.analysed ?? 0;
         toast.push(
-          analysed ? `Welcome back! ${analysed} new email(s) analysed for events and reminders.` : "Welcome back!",
+          analysed ? `Welcome back! ${analysed} sample email(s) from the demo inbox analysed.` : "Welcome back!",
           "success",
         );
       } else {

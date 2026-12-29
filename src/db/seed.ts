@@ -4,6 +4,7 @@ import { adminAuditLogs, assignments, courses, notes, notifications, quizAttempt
 import { generateQuiz, recommendVideos, summarizeNote } from "@/lib/study-engine";
 import { hashPassword } from "@/lib/auth";
 import { ensureAdminAccount } from "@/lib/admin-bootstrap";
+import { isDemoMode } from "@/lib/demo-mode";
 import {
   DEMO_ADMIN_EMAIL,
   DEMO_PASSWORD,
@@ -305,18 +306,24 @@ async function seedAdminDemoData(admin: { id: string; email: string }) {
 
 let seedPromise: Promise<void> | null = null;
 
-/** Idempotent: seeds the demo workspace when empty, and makes sure an admin account exists. */
+/**
+ * Idempotent. Creates the admin account when none exists. Demo accounts (public passwords) are only
+ * created in demo mode, so a production database never gets them.
+ */
 export async function ensureSeeded(): Promise<void> {
   if (seedPromise) return seedPromise;
   seedPromise = (async () => {
     try {
-      const existing = await db.select({ count: sql<number>`count(*)::int` }).from(users);
-      if ((existing[0]?.count ?? 0) === 0) {
-        await seedDemoUser();
-        console.log("[seed] demo workspace created");
+      const demo = isDemoMode();
+      if (demo) {
+        const existing = await db.select({ count: sql<number>`count(*)::int` }).from(users);
+        if ((existing[0]?.count ?? 0) === 0) {
+          await seedDemoUser();
+          console.log("[seed] demo workspace created");
+        }
       }
       const admin = await ensureAdminAccount();
-      if (admin) await seedAdminDemoData(admin);
+      if (admin && demo) await seedAdminDemoData(admin);
     } catch (error) {
       console.error("[seed] failed", error);
       seedPromise = null;

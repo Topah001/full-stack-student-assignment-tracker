@@ -74,6 +74,16 @@ export function AppShell({
     setBellOpen(false);
   }, [pathname]);
 
+  // Escape closes the mobile menu, as it does the modal dialogs.
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [mobileOpen]);
+
   const refresh = async () => {
     try {
       const data = await api<{ notifications: ShellNotification[]; unread: number }>(
@@ -189,6 +199,7 @@ export function AppShell({
           onClick={signOut}
           disabled={signingOut}
           title="Sign out"
+          aria-label="Sign out"
           className="rounded-lg px-2 py-1 text-xs text-slate-400 transition hover:bg-white/10 hover:text-white"
         >
           ⏻
@@ -205,14 +216,22 @@ export function AppShell({
         {mobileOpen ? (
           <div className="fixed inset-0 z-50 lg:hidden">
             <div className="absolute inset-0 bg-slate-950/50 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
-            <div className="animate-pop absolute left-0 top-0 h-full w-[280px] shadow-2xl">{sidebar}</div>
+            <div id="mobile-menu" role="dialog" aria-modal="true" aria-label="Main menu" className="animate-pop absolute left-0 top-0 h-full w-[280px] shadow-2xl">
+              {sidebar}
+            </div>
           </div>
         ) : null}
 
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/80 backdrop-blur-xl">
             <div className="flex items-center gap-3 px-4 py-3 sm:px-6">
-              <button className="btn-ghost btn-sm lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open menu">
+              <button
+                className="btn-ghost btn-sm lg:hidden"
+                onClick={() => setMobileOpen(true)}
+                aria-label="Open menu"
+                aria-expanded={mobileOpen}
+                aria-controls="mobile-menu"
+              >
                 ☰
               </button>
               <div className="min-w-0 flex-1">

@@ -11,7 +11,7 @@ const PERKS = [
   ["Assignments", "Deadlines, progress sliders, priorities and milestone notifications."],
   ["Note intelligence", "Summaries, key points, concept charts and matched YouTube lessons."],
   ["Practice tests", "Generated from your own notes and graded with explanations."],
-  ["Inbox reminders", "Emails analysed for events, lectures and deadlines, with reminders."],
+  ["Inbox reminders", "Pasted emails and a sample demo inbox are analysed for events, lectures and deadlines."],
   ["Admin portal", "Admins also get user management, a security monitor and announcements."],
 ] as const;
 
@@ -26,7 +26,7 @@ const PLANS = [
   {
     name: "Student",
     price: `Free for ${REGISTERED_TRIAL_DAYS} days`,
-    detail: "then continue on campus licensing",
+    detail: "no payment is taken in this preview",
     highlight: true,
     features: [
       `${REGISTERED_TRIAL_DAYS}-day free trial`,
@@ -37,10 +37,10 @@ const PLANS = [
   },
   {
     name: "Campus",
-    price: "Institution",
-    detail: "departments & cohorts",
+    price: "Planned",
+    detail: "not available yet",
     highlight: false,
-    features: ["Bulk enrolment", "Cohort reporting", "SSO integration", "Priority support"],
+    features: ["Planned: bulk enrolment", "Planned: cohort reporting", "Planned: SSO", "Planned: priority support"],
   },
 ] as const;
 
@@ -93,7 +93,7 @@ export default async function TrialPage() {
                 <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-slate-600">
                   {isGuest
                     ? "Good news: nothing you made was deleted. Register free and your workspace keeps everything, with a fresh 30-day trial."
-                    : "Your workspace is still here and read-only until access is restored. This preview doesn't process payments, so you can restart the demo trial at any time."}
+                    : `Your work is still here. StudyForge has no paid plan yet, so you can carry on free for another ${REGISTERED_TRIAL_DAYS} days.`}
                 </p>
                 <div className="mt-6 flex flex-wrap justify-center gap-3">
                   {isGuest ? (
@@ -226,8 +226,8 @@ export default async function TrialPage() {
         </div>
 
         <p className="mt-8 text-center text-xs text-slate-500">
-          Demo billing: this preview doesn't take payments. Admin accounts are exempt from trials, and expired accounts can
-          restart their demo trial from the banner above.
+          This preview doesn&apos;t take payments. Admin accounts are exempt from trials.
+          {" "}When your free days end, you can renew them on this page.
         </p>
       </main>
     </div>

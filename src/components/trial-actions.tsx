@@ -32,8 +32,8 @@ export function StartGuestTrial({ className = "btn-primary", label = "Start 3-da
   );
 }
 
-/** Demo affordance: resets an expired account's 30-day trial so the states stay inspectable. */
-export function RestartTrial({ className = "btn-primary", label = "Restart demo trial (30 days)" }: { className?: string; label?: string }) {
+/** Gives an expired registered account another 30 free days. */
+export function RestartTrial({ className = "btn-primary", label = "Continue free for 30 days" }: { className?: string; label?: string }) {
   const router = useRouter();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -42,11 +42,11 @@ export function RestartTrial({ className = "btn-primary", label = "Restart demo 
     setBusy(true);
     try {
       await api("/api/trial", { method: "PATCH" });
-      toast.push("Trial restarted — 30 more days unlocked.", "success");
+      toast.push("Done. You have 30 more free days.", "success");
       router.push("/dashboard");
       router.refresh();
     } catch (err) {
-      toast.push(err instanceof Error ? err.message : "Could not restart the trial", "error");
+      toast.push(err instanceof Error ? err.message : "Could not renew your free days", "error");
     } finally {
       setBusy(false);
     }
@@ -54,7 +54,7 @@ export function RestartTrial({ className = "btn-primary", label = "Restart demo 
 
   return (
     <button onClick={restart} disabled={busy} className={className}>
-      {busy ? <Spinner /> : null} {busy ? "Restarting…" : label}
+      {busy ? <Spinner /> : null} {busy ? "Renewing…" : label}
     </button>
   );
 }

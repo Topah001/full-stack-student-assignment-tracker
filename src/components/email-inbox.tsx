@@ -258,9 +258,13 @@ export function EmailCenter({
 
   return (
     <div className="space-y-5">
+      <p role="note" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <span className="font-semibold">Demo inbox.</span> These messages are samples. StudyForge can&apos;t read your real
+        university email yet. Use <span className="font-semibold">Paste email</span> to analyse one of your own.
+      </p>
       <div className="grid gap-4 sm:grid-cols-3">
         {[
-          { label: "Emails analysed", value: emails.length, hint: "From your connected inbox + pasted mail", icon: "✉", tone: "from-indigo-500 to-violet-600" },
+          { label: "Emails analysed", value: emails.length, hint: "From the demo inbox + pasted mail", icon: "✉", tone: "from-indigo-500 to-violet-600" },
           { label: "Needs attention", value: highCount, hint: "Exams, deadlines & changes", icon: "!", tone: "from-rose-500 to-orange-500" },
           { label: "Upcoming reminders", value: upcomingCount, hint: "Lectures, exams & events", icon: "⏰", tone: "from-emerald-500 to-teal-600" },
         ].map((card) => (
@@ -301,7 +305,7 @@ export function EmailCenter({
               + Paste email
             </button>
             <button onClick={() => sync(false)} className="btn-primary btn-sm" disabled={syncing}>
-              {syncing ? <Spinner className="h-3.5 w-3.5" /> : "⟳"} Sync inbox
+              {syncing ? <Spinner className="h-3.5 w-3.5" /> : "⟳"} Refresh demo inbox
             </button>
           </div>
 
@@ -322,12 +326,12 @@ export function EmailCenter({
               description={
                 emails.length
                   ? "Switch tabs to see other messages."
-                  : "Sync to pull in your university mail, or paste any email — StudyForge extracts dates, rooms and action items and turns them into reminders."
+                  : "Refresh the demo inbox, or paste any email. StudyForge pulls out dates, rooms and action items and turns them into reminders."
               }
               action={
                 emails.length ? null : (
                   <button className="btn-primary" onClick={() => sync(false)} disabled={syncing}>
-                    Sync inbox now
+                    Refresh demo inbox
                   </button>
                 )
               }

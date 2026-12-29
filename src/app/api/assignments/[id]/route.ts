@@ -2,11 +2,19 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { assignments } from "@/db/schema";
 import { fail, json, ownedCourseId, parseId, readBody, withUser } from "@/lib/api";
-import { text } from "@/lib/validation";
+import { optionalDate, text } from "@/lib/validation";
 import { pushNotifications, syncDeadlineNotifications } from "@/lib/notifications";
+import {
+  ASSIGNMENT_PRIORITIES,
+  ASSIGNMENT_STATUSES as STATUSES,
+  ASSIGNMENT_TYPES,
+  clampProgress,
+  parseChoice,
+  parseEstimatedHours,
+  parseGrade,
+} from "@/lib/assignment-input";
 
 type Ctx = { params: Promise<{ id: string }> };
-const STATUSES = ["todo", "in_progress", "submitted", "graded"];
 
 export async function PATCH(request: Request, ctx: Ctx) {
   return withUser(async (user) => {
@@ -25,15 +33,13 @@ export async function PATCH(request: Request, ctx: Ctx) {
     if (!current) return fail("Assignment not found.", 404);
 
     const nextStatus = body.status !== undefined ? String(body.status) : current.status;
-    if (!STATUSES.includes(nextStatus)) return fail("Unknown status.");
+    if (!(STATUSES as readonly string[]).includes(nextStatus)) return fail("Unknown status.");
 
-    let progress = body.progress !== undefined ? Math.max(0, Math.min(100, Number(body.progress) || 0)) : current.progress;
+    let progress = body.progress !== undefined ? clampProgress(body.progress, current.progress) : current.progress;
     if (nextStatus === "submitted" || nextStatus === "graded") progress = 100;
-    if (progress === 100 && nextStatus === "in_progress") progress = 100;
 
-    const dueAt =
-      body.dueAt === null ? null : body.dueAt !== undefined ? new Date(String(body.dueAt)) : current.dueAt;
-    const validDue = dueAt && !Number.isNaN(dueAt.getTime()) ? dueAt : null;
+    // An invalid date is refused. It must never silently clear the deadline.
+    const dueAt = body.dueAt === undefined ? current.dueAt : optionalDate(body.dueAt, "Due date");
 
     const [assignment] = await db
       .update(assignments)
@@ -41,18 +47,13 @@ export async function PATCH(request: Request, ctx: Ctx) {
         courseId: courseIdPatch !== undefined ? courseIdPatch : current.courseId,
         title: body.title !== undefined ? String(body.title).trim() || current.title : current.title,
         description: body.description !== undefined ? String(body.description) : current.description,
-        type: body.type !== undefined ? String(body.type) : current.type,
+        type: parseChoice(body.type, ASSIGNMENT_TYPES, "Type", current.type as (typeof ASSIGNMENT_TYPES)[number]),
         status: nextStatus,
-        priority: body.priority !== undefined ? String(body.priority) : current.priority,
+        priority: parseChoice(body.priority, ASSIGNMENT_PRIORITIES, "Priority", current.priority as (typeof ASSIGNMENT_PRIORITIES)[number]),
         progress,
-        estimatedHours: body.estimatedHours !== undefined ? Number(body.estimatedHours) || current.estimatedHours : current.estimatedHours,
-        dueAt: validDue,
-        grade:
-          body.grade === null || body.grade === ""
-            ? null
-            : body.grade !== undefined
-              ? Number(body.grade)
-              : current.grade,
+        estimatedHours: parseEstimatedHours(body.estimatedHours, current.estimatedHours),
+        dueAt,
+        grade: body.grade === undefined ? current.grade : parseGrade(body.grade),
         completedAt:
           nextStatus === "submitted" || nextStatus === "graded"
             ? (current.completedAt ?? new Date())
@@ -113,7 +114,7 @@ export async function PATCH(request: Request, ctx: Ctx) {
     }
 
     await pushNotifications(events);
-    if (validDue) await syncDeadlineNotifications(user.id);
+    if (dueAt) await syncDeadlineNotifications(user.id);
 
     return json({ assignment });
   });

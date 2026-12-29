@@ -235,7 +235,12 @@ export function NotesManager({
                   <Link href="/dashboard/tests" className="btn-ghost btn-sm">
                     Tests
                   </Link>
-                  <ConfirmButton onConfirm={() => remove(note)} className="btn-ghost btn-sm text-rose-600 hover:bg-rose-50" prompt="Confirm?" />
+                  <ConfirmButton
+                    onConfirm={() => remove(note)}
+                    className="btn-ghost btn-sm text-rose-600 hover:bg-rose-50"
+                    prompt="Also deletes its tests?"
+                    windowMs={6000}
+                  />
                 </div>
               </article>
             );

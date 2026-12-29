@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, getTableColumns } from "drizzle-orm";
 import { db } from "@/db";
 import { courses, notes, quizzes } from "@/db/schema";
 import { fail, json, ownedCourseId, readBody, withUser } from "@/lib/api";
@@ -8,14 +8,17 @@ import { pushNotifications } from "@/lib/notifications";
 
 export const dynamic = "force-dynamic";
 
+/** Lists note summaries. Full text (up to 60,000 characters each) is fetched from /api/notes/[id]. */
 export async function GET() {
   return withUser(async (user) => {
+    const { content: _content, ...summaryColumns } = getTableColumns(notes);
     const rows = await db
-      .select({ note: notes, courseName: courses.name, courseCode: courses.code, courseColor: courses.color })
+      .select({ note: summaryColumns, courseName: courses.name, courseCode: courses.code, courseColor: courses.color })
       .from(notes)
       .leftJoin(courses, eq(courses.id, notes.courseId))
       .where(eq(notes.userId, user.id))
-      .orderBy(desc(notes.createdAt));
+      .orderBy(desc(notes.createdAt))
+      .limit(200);
     return json({
       notes: rows.map((r) => ({
         ...r.note,

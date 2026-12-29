@@ -198,6 +198,7 @@ export function QuizRunner({
                 <button
                   key={option}
                   onClick={() => setAnswers((prev) => ({ ...prev, [current.id]: option }))}
+                  aria-pressed={selected}
                   className={`flex w-full items-start gap-3 rounded-xl border p-3.5 text-left text-sm transition ${
                     selected ? "border-indigo-400 bg-indigo-50 text-indigo-900" : "border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50"
                   }`}
@@ -241,6 +242,8 @@ export function QuizRunner({
             <button
               key={question.id}
               onClick={() => setIndex(position)}
+              aria-label={`Question ${position + 1}${done ? ", answered" : ", not answered"}`}
+              aria-current={position === index ? "step" : undefined}
               className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-semibold transition ${
                 position === index
                   ? "bg-slate-900 text-white"
