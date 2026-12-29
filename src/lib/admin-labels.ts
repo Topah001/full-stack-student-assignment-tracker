@@ -8,6 +8,7 @@ export const ACTION_META: Record<string, { label: string; icon: string; tone: st
   "user.signout": { label: "Signed out all sessions", icon: "⏏", tone: "bg-amber-50 text-amber-700" },
   "user.unlock": { label: "Unlocked sign-in", icon: "🔓", tone: "bg-sky-50 text-sky-700" },
   "user.password": { label: "Changed own password", icon: "🔑", tone: "bg-sky-50 text-sky-700" },
+  "user.password_reset": { label: "Reset own password by email", icon: "🔑", tone: "bg-amber-50 text-amber-700" },
   "user.delete": { label: "Deleted account", icon: "🗑", tone: "bg-rose-100 text-rose-800" },
   "security.unban": { label: "Lifted IP ban", icon: "🛡", tone: "bg-sky-50 text-sky-700" },
   "security.unlock": { label: "Unlocked sign-in", icon: "🔓", tone: "bg-sky-50 text-sky-700" },

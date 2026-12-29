@@ -11,7 +11,7 @@ import { StartGuestTrial } from "@/components/trial-actions";
 
 
 
-export function AuthForm({ mode }: { mode: "login" | "register" }) {
+export function AuthForm({ mode, canReset = false }: { mode: "login" | "register"; canReset?: boolean }) {
   const router = useRouter();
   const params = useSearchParams();
   const toast = useToast();
@@ -119,6 +119,13 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
             placeholder={mode === "register" ? "At least 8 characters" : "••••••••"}
             required
           />
+          {mode === "login" && canReset ? (
+            <p className="mt-2 text-right text-sm">
+              <Link href="/forgot" className="font-semibold text-indigo-600 hover:underline">
+                Forgot password?
+              </Link>
+            </p>
+          ) : null}
         </div>
 
         {mode === "register" ? (

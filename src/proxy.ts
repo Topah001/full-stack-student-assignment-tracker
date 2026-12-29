@@ -134,12 +134,12 @@ export function proxy(request: NextRequest) {
   // 4. Flood protection
   const scripted = !userAgent || SCRIPTED_UA.test(userAgent);
   if (isApi) {
-    if (pathname.startsWith("/api/auth/login") || pathname.startsWith("/api/auth/register")) {
+    if (/^\/api\/auth\/(login|register|forgot|reset)/.test(pathname)) {
       const wait = hit(`auth:${ip}`, scripted ? Math.ceil(LIMITS.auth / 2) : LIMITS.auth, now);
       if (wait) {
         recordSecurityEvent("auth_rate_limited", ip, pathname, scripted ? "Scripted client" : "Browser");
         strike(ip, 2, pathname);
-        return reject(429, "Too many sign-in attempts. Please wait a minute and try again.", wait);
+        return reject(429, "Too many attempts. Please wait a minute and try again.", wait);
       }
     }
     const wait = hit(`api:${ip}`, scripted ? LIMITS.scriptedApi : LIMITS.api, now);

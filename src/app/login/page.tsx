@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { ensureSeeded } from "@/db/seed";
 import { getSessionUser } from "@/lib/auth";
 import { AuthForm } from "@/components/auth-form";
+import { mailReady } from "@/lib/mailer";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ export default async function LoginPage() {
     <div className="flex min-h-screen items-center justify-center px-5 py-12">
       <div className="grid w-full max-w-5xl items-center gap-12 lg:grid-cols-2">
         <Suspense fallback={<div className="skeleton h-96 w-full max-w-md rounded-2xl" />}>
-          <AuthForm mode="login" />
+          <AuthForm mode="login" canReset={mailReady} />
         </Suspense>
         <div className="hidden lg:block">
           <div className="card relative overflow-hidden p-7">

@@ -33,6 +33,9 @@ Demo credentials (see `src/lib/demo-credentials.ts` — the single source of tru
 | --- | --- | --- |
 | `DATABASE_URL` | required | PostgreSQL connection string |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | demo defaults (local only) | First admin account. Not created on a live site until `ADMIN_PASSWORD` is set |
+| `SMTP_USER` / `SMTP_PASS` | off | Mailbox that sends password reset emails. `SMTP_HOST` defaults to Gmail. Without `SMTP_PORT` it tries 465, then 587; with it, only that port |
+| `ADMIN_RECOVERY_EMAIL` | `SMTP_USER` | Where the built-in admin's reset link and the test email go |
+| `APP_URL` | the live address | Base address for emailed links. Never taken from the request |
 | `FRAME_ANCESTORS` | `'self' https:` | Who may frame the app (`'self'` on a standalone deploy) |
 | `TRUSTED_PROXY_HOPS` | `1` | How many `X-Forwarded-For` entries are trusted proxies |
 | `RATE_LIMIT_API_PER_MIN` | `240` | Per-IP API requests per minute for browsers |

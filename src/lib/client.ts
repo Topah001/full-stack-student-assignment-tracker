@@ -10,6 +10,9 @@ export async function api<T>(url: string, init?: RequestInit & { json?: unknown 
     headers,
     credentials: "same-origin",
     body: body !== undefined ? JSON.stringify(body) : rest.body,
+  }).catch((error: unknown) => {
+    if (error instanceof DOMException && error.name === "AbortError") throw error;
+    throw new Error("Could not reach StudyForge. Check your connection and try again.");
   });
 
   const text = await response.text();

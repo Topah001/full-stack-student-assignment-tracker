@@ -20,6 +20,7 @@ Screens, routes, state machines and the journeys through them. Companion to the
 | `/dashboard/resources` | student | " | YouTube lessons grouped by topic |
 | `/dashboard/email` | student | " | Inbox analysis + reminder notebook |
 | `/dashboard/settings` | student | " | Profile, change password |
+| `/forgot`, `/reset` | anyone | – | Emailed link to choose a new password (30 minutes, single use) |
 | `/admin/password` | admin | 404 for others | Change your own password |
 | `/admin`, `/admin/users`, `/admin/security`, `/admin/broadcast`, `/admin/audit` | admin | `role=admin` (404 otherwise) | Admin portal |
 | `/api/**` | mixed | `withUser` / `withAdmin` | 401 anonymous · 404 forbidden · 402 trial expired |

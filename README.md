@@ -28,6 +28,8 @@ Set two environment variables on the host, then deploy with `npm run build` and 
 
 - `DATABASE_URL`: the address of a PostgreSQL database. The tables are created when the app starts.
 - `ADMIN_PASSWORD`: your own admin password. Never use the one below. It is only read when the admin account is first created; after that, change it in the admin area under **Your password**.
+- `SMTP_USER` and `SMTP_PASS` (optional): turn on forgotten-password emails. For Gmail, use your address and an [app password](https://support.google.com/accounts/answer/185833). The built-in admin (`admin@studyforge.app`) is not a real mailbox, so its link goes to `SMTP_USER`, or to `ADMIN_RECOVERY_EMAIL` if set. Every other account's link goes to its own address. Test it in the admin area under **Your password**.
+- `APP_URL` (optional): the site's address, used in emailed links. Set it if the site moves.
 - `DEMO_MODE` (optional): leave it unset or `false` on a live site. Demo mode creates the public demo accounts. It is on by default only outside production.
 
 If the host checks a page to see that the app is up, point it at `/login`. There is no `/health` page, and
