@@ -29,6 +29,9 @@ Set two environment variables on the host, then deploy with `npm run build` and 
 - `DATABASE_URL`: the address of a PostgreSQL database. The tables are created when the app starts.
 - `ADMIN_PASSWORD`: your own admin password. Never use the one below.
 
+If the host checks a page to see that the app is up, point it at `/login`. There is no `/health` page, and
+`/api/health` queries the database each time, which can use up a free database plan.
+
 ## Demo credentials
 
 Defined once in [`src/lib/demo-credentials.ts`](src/lib/demo-credentials.ts) (they are preview
